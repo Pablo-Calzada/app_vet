@@ -45,6 +45,37 @@ class AuthController extends Controller
         ], 200);
     }
 
+    public function register(Request $request){
+        // 1. Validamos que Flutter nos envíe los datos correctos
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users',
+            'password' => 'required|string|min:6|confirmed',
+        ]);
+
+        // 2. Creamos al usuario en la base de datos
+        $user = User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        // 3. Vinculamos al usuario a la clínica principal para que tenga acceso
+        $clinic = \App\Models\Clinic::first();
+        if ($clinic) {
+            $user->clinics()->attach($clinic->id, ['role' => 'nutritionist', 'is_active' => true]);
+        }
+
+        // 4. Devolvemos la respuesta de éxito
+        return response()->json([
+            "status" => "success",
+            "data" => [
+                "user" => $user
+            ],
+            "message" => "Usuario registrado con éxito"
+        ], 201);
+    }
+
     public function me(Request $request)
     {
         // Devuelve el perfil del usuario actual junto con sus clínicas

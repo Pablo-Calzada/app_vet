@@ -16,6 +16,7 @@ Route::prefix('v1')->group(function () {
 
     // --- Rutas Públicas ---
     Route::post('auth/login', [AuthController::class, 'login']);
+    Route::post('auth/register', [AuthController::class, 'register']);
 
     // --- Rutas Protegidas ---
     Route::middleware(['auth:sanctum', 'clinic.scope'])->group(function () {
