@@ -3,27 +3,39 @@
 namespace App\Http\Controllers\Api\V1\Nutrition;
 
 use App\Http\Controllers\Controller;
-use App\Models\Ingredient;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class IngredientController extends Controller
 {
     public function index() {
-        return response()->json([
-            'status' => 'success',
-            'data' => Ingredient::all()
-        ]);
+        try {
+            // Seleccionamos todo de la tabla maestra 'alimentos'
+            // id_alimento se envía como 'id' para facilitar el trabajo a Flutter
+            $ingredients = DB::table('alimentos')
+                ->select('*', 'id_alimento as id')
+                ->get();
+
+            return response()->json([
+                'status' => 'success',
+                'data' => $ingredients,
+                "message" => "Matriz NUTRICIONE cargada: " . $ingredients->count() . " alimentos"
+            ], 200);
+            
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Error en la base de datos: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
-    public function search (Request $request) {
-        $query = Ingredient::query();
+    public function search(Request $request) {
+        $search = $request->input('search');
+        $query = DB::table('alimentos')->select('*', 'id_alimento as id');
 
-        if ($request->has('iron_min')) {
-            $query->where('minerals->iron', '>=', $request->input('iron_min'));
-        }
-
-        if ($request->has('high_protein')) {
-            $query->where('macros->protein', '>', 20);
+        if ($search) {
+            $query->where('nombre', 'ILIKE', "%{$search}%");
         }
 
         return response()->json([
