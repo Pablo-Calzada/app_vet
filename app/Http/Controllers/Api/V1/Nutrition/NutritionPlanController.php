@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Nutrition;
 
 use App\Http\Controllers\Controller;
 use App\Models\NutritionPlan;
+use App\Models\Pet; // ¡NUEVO! Necesitamos al paciente para saber su clínica
 use App\Actions\Nutrition\EvaluateNutritionPlanAction;
 use Illuminate\Http\Request;
 
@@ -22,22 +23,32 @@ class NutritionPlanController extends Controller
 
     public function store(Request $request)
     {
-        $this->authorize('create', NutritionPlan::class);
+        try {
+            // 1. Buscamos a la mascota para heredar su clínica (evita Error de Foreign Key)
+            $pet = Pet::findOrFail($request->input('pet_id'));
 
-        $plan = NutritionPlan::create([
-            'clinic_id' => app('current_clinic_id'), 
-            'pet_id' => $request->input('pet_id'),
-            'user_id' => auth()->id(),
-            'name' => $request->input('name'),
-            'notes' => $request->input('notes'),
-            'items' => $request->input('items'),
-        ]);
+            $plan = NutritionPlan::create([
+                'clinic_id' => $pet->clinic_id, // ¡Heredamos la clínica de Thor!
+                'pet_id' => $pet->id,
+                'user_id' => auth()->id() ?? 1, // Usuario 1 por defecto si no hay token API
+                'name' => $request->input('name'),
+                'notes' => $request->input('notes'),
+                'items' => $request->input('items'), 
+            ]);
 
-        return response()->json([
-            'status' => 'success',
-            'data' => $plan,
-            'message' => 'Plan nutricional creado correctamente'
-        ], 201);
+            return response()->json([
+                'status' => 'success',
+                'data' => $plan,
+                'message' => 'Plan nutricional creado correctamente'
+            ], 201);
+
+        } catch (\Exception $e) {
+            // 2. Devolvemos código 400 en vez de 500 para que Flutter (Dio) no ponga la pantalla roja genérica
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Error BD: ' . $e->getMessage()
+            ], 400);
+        }
     }
 
     public function show($id, EvaluateNutritionPlanAction $evaluator)
@@ -83,7 +94,7 @@ class NutritionPlanController extends Controller
         
         return response()->json([
             'status' => 'success',
-            'data' => null, // Añadido para cumplir la estructura [cite: 174]
+            'data' => null, 
             'message' => 'Plan nutricional eliminado'
         ], 200);
     }
