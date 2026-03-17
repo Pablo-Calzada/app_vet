@@ -95,16 +95,21 @@ class ClientController extends Controller
      */
     public function destroy(string $id)
     {
-        $client = Client::findOrFail($id);
+        try {
+            $client = \App\Models\Client::find($id);
 
-        $this->authorize('delete', $client);
+            if (!$client) {
+                return response()->json (['message' => 'Cliente no encontrado'], 404);
+            }
 
-        $client->delete();
+            $client->delete();
 
-        return response()->json([
-            "status" => "success",
-            "data" => null,
-            "message" => "Cliente eliminado correctamente"
-        ], 200);
+            return response()->json(['message' => 'Cliente eliminado con éxito'], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error en el servidor al borrar',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 }
