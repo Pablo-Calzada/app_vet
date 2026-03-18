@@ -42,7 +42,7 @@ Route::prefix('v1')->group(function () {
 
         // Fase 5: Nutrición 
         Route::apiResource('nutrition-plans', NutritionPlanController::class);
-        Route::get('ingredients', [IngredientController::class, 'index']);
+        Route::apiResource('ingredients', IngredientController::class); 
         Route::get('ingredients/search', [IngredientController::class, 'search']);
 
         // Fase 6: Files (Archivos)

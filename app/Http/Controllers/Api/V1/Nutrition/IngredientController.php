@@ -10,8 +10,6 @@ class IngredientController extends Controller
 {
     public function index() {
         try {
-            // Seleccionamos todo de la tabla maestra 'alimentos'
-            // id_alimento se envía como 'id' para facilitar el trabajo a Flutter
             $ingredients = DB::table('alimentos')
                 ->select('*', 'id_alimento as id')
                 ->get();
@@ -29,6 +27,33 @@ class IngredientController extends Controller
             ], 500);
         }
     }
+
+    // --- NUEVA FUNCIÓN PARA GUARDAR ---
+    public function store(Request $request) {
+    try {
+        $data = $request->all();
+
+        // 1. ELIMINAR EL ID SI VIENE (Por si acaso Flutter manda un 'id' nulo o vacío)
+        unset($data['id']);
+
+        // 2. ESPECIFICAR EL NOMBRE DE LA CLAVE PRIMARIA
+        // Le decimos a Laravel que la secuencia de ID se llama 'id_alimento'
+        $id = DB::table('alimentos')->insertGetId($data, 'id_alimento');
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Ingrediente creado con éxito',
+            'id' => $id
+        ], 201);
+
+    } catch (\Exception $e) {
+        // 🚨 ESTO ES VITAL: Si falla, queremos saber exactamente por qué en la respuesta
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Error al guardar: ' . $e->getMessage()
+        ], 500);
+    }
+}
 
     public function search(Request $request) {
         $search = $request->input('search');
