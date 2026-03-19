@@ -13,7 +13,8 @@ class ClientController extends Controller
      */
     public function index()
     {
-        $clients = Client::all();
+        // Esto obliga a Laravel a buscar las mascotas de cada cliente
+        $clients = Client::with('mascotas')->get(); 
 
         return response()->json([
             "status" => "success",
@@ -53,7 +54,8 @@ class ClientController extends Controller
      */
     public function show(string $id)
     {
-        $client = Client::findOrFail($id);
+        // Hacemos lo mismo aquí por si consultas la ficha de un cliente suelto
+        $client = Client::with('pets')->findOrFail($id);
 
         $this->authorize('view', $client);
 
@@ -63,7 +65,6 @@ class ClientController extends Controller
             "message" => null
         ], 200);
     }
-
     /**
      * Update the specified resource in storage.
      */
