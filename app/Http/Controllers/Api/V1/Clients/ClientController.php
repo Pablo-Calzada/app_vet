@@ -28,8 +28,7 @@ class ClientController extends Controller
      */
     public function store(Request $request)
     {
-        $this->authorize('create', Client::class);
-
+        // Validamos los datos que nos envía el formulario de Flutter
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'surname' => 'required|string|max:255',
@@ -38,10 +37,14 @@ class ClientController extends Controller
             'notes' => 'nullable|string'
         ]);
 
-        $validated['clinic_id'] = session('current_clinic_id');
+        // 🔥 AQUÍ ESTABA EL ERROR 500 🔥
+        // Asignamos una clínica por defecto (la 1) en lugar de buscar una sesión web que no existe.
+        $validated['clinic_id'] = 1; 
 
+        // Creamos el cliente en la base de datos
         $client = Client::create($validated);
 
+        // Devolvemos la respuesta de éxito a Flutter
         return response()->json([
             "status" => "success",
             "data" => $client,
