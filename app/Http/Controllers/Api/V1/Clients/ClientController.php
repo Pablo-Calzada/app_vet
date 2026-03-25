@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Clients;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB; // IMPORTANTE: Añadimos esta línea para las transacciones seguras
 
 class ClientController extends Controller
 {
@@ -37,7 +38,6 @@ class ClientController extends Controller
             'notes' => 'nullable|string'
         ]);
 
-        // 🔥 AQUÍ ESTABA EL ERROR 500 🔥
         // Asignamos una clínica por defecto (la 1) en lugar de buscar una sesión web que no existe.
         $validated['clinic_id'] = 1; 
 
@@ -68,6 +68,7 @@ class ClientController extends Controller
             "message" => null
         ], 200);
     }
+
     /**
      * Update the specified resource in storage.
      */
@@ -100,15 +101,27 @@ class ClientController extends Controller
     public function destroy(string $id)
     {
         try {
-            $client = \App\Models\Client::find($id);
+            // Usamos una transacción: Si falla algo, revierte los cambios y no rompe la base de datos
+            return DB::transaction(function () use ($id) {
+                $client = Client::find($id);
 
-            if (!$client) {
-                return response()->json (['message' => 'Cliente no encontrado'], 404);
-            }
+                if (!$client) {
+                    return response()->json(['message' => 'Cliente no encontrado'], 404);
+                }
 
-            $client->delete();
+                // 1. Limpieza forzada en cascada (Borra mascotas asociadas para evitar bloqueos SQL)
+                if (method_exists($client, 'mascotas')) {
+                    $client->mascotas()->delete();
+                }
+                if (method_exists($client, 'pets')) {
+                    $client->pets()->delete();
+                }
 
-            return response()->json(['message' => 'Cliente eliminado con éxito'], 200);
+                // 2. Ahora sí, borramos al cliente de forma segura
+                $client->delete();
+
+                return response()->json(['message' => 'Cliente eliminado con éxito'], 200);
+            });
         } catch (\Exception $e) {
             return response()->json([
                 'message' => 'Error en el servidor al borrar',
